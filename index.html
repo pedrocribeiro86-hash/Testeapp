@@ -1,0 +1,630 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>🎵 Rádio Três Rios FM | Player com Efeitos Visuais</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            min-height: 100vh;
+            background: radial-gradient(circle at 20% 30%, #0a0f2a, #03050b);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Poppins', 'Orbitron', sans-serif;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: "";
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: radial-gradient(2px 2px at 20px 30px, rgba(255,255,255,0.15), transparent);
+            background-size: 40px 40px;
+            pointer-events: none;
+        }
+
+        .app {
+            width: 100%;
+            max-width: 480px;
+            backdrop-filter: blur(2px);
+            border-radius: 56px;
+            transition: all 0.3s ease;
+        }
+
+        .player-card {
+            background: rgba(12, 20, 35, 0.65);
+            backdrop-filter: blur(16px);
+            border-radius: 56px;
+            padding: 24px 20px 32px;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(0, 255, 255, 0.2), 0 0 20px rgba(0, 200, 255, 0.2);
+            transition: box-shadow 0.4s;
+            border: 1px solid rgba(0, 255, 255, 0.3);
+        }
+
+        .player-card:hover {
+            box-shadow: 0 30px 55px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(0, 255, 255, 0.5), 0 0 28px cyan;
+        }
+
+        .mini-screen {
+            background: #010a1a;
+            border-radius: 32px;
+            padding: 18px 16px;
+            margin-bottom: 28px;
+            box-shadow: inset 0 0 12px rgba(0, 255, 255, 0.4), 0 8px 18px rgba(0,0,0,0.4);
+            border: 1px solid #0ff3;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .mini-screen::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(0deg, rgba(0,255,255,0.02) 0px, rgba(0,255,255,0.02) 2px, transparent 2px, transparent 6px);
+            pointer-events: none;
+        }
+
+        .station-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .station-name {
+            font-size: 1.5rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, #aaffff, #2ad4ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 8px cyan;
+            letter-spacing: 1px;
+            font-family: 'Orbitron', monospace;
+        }
+
+        .live-badge {
+            font-size: 0.7rem;
+            background: #ff3366;
+            padding: 4px 10px;
+            border-radius: 40px;
+            color: white;
+            font-weight: bold;
+            letter-spacing: 1px;
+            box-shadow: 0 0 6px #ff3366;
+            animation: pulseRed 1.2s infinite;
+        }
+
+        .visualizer-canvas {
+            width: 100%;
+            height: 110px;
+            background: rgba(0, 5, 15, 0.7);
+            border-radius: 28px;
+            display: block;
+            margin-top: 12px;
+            box-shadow: 0 0 12px rgba(0, 180, 255, 0.3);
+            border: 1px solid cyan;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            margin: 24px 0 18px;
+        }
+
+        .ctrl-btn {
+            background: rgba(20, 30, 55, 0.8);
+            border: none;
+            width: 70px;
+            padding: 14px 0;
+            border-radius: 60px;
+            font-size: 1.8rem;
+            cursor: pointer;
+            backdrop-filter: blur(4px);
+            transition: all 0.2s ease;
+            color: white;
+            box-shadow: 0 6px 0 #001122;
+            border: 1px solid rgba(0, 255, 255, 0.5);
+        }
+
+        .ctrl-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #001122;
+        }
+
+        .play {
+            background: linear-gradient(145deg, #00b37e, #008a5e);
+            box-shadow: 0 6px 0 #004d33;
+        }
+
+        .pause {
+            background: linear-gradient(145deg, #c2412c, #9b2a1a);
+            box-shadow: 0 6px 0 #4d1a10;
+        }
+
+        .station-selector {
+            width: 100%;
+            padding: 14px 18px;
+            border-radius: 48px;
+            background: #0e1a2b;
+            border: 1px solid cyan;
+            color: #ccf4ff;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-bottom: 20px;
+            font-family: monospace;
+            transition: all 0.2s;
+        }
+
+        .station-selector:focus {
+            outline: none;
+            border-color: #ff66cc;
+            box-shadow: 0 0 10px #ff66cc;
+        }
+
+        .volume-area {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-top: 10px;
+            background: #07111e80;
+            padding: 8px 15px;
+            border-radius: 60px;
+        }
+
+        .volume-icon {
+            font-size: 1.3rem;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            height: 5px;
+            -webkit-appearance: none;
+            background: linear-gradient(90deg, cyan, #ff44aa);
+            border-radius: 10px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: white;
+            border-radius: 50%;
+            border: 1px solid cyan;
+            box-shadow: 0 0 6px cyan;
+            cursor: pointer;
+        }
+
+        .status-text {
+            font-size: 0.7rem;
+            text-align: center;
+            margin-top: 15px;
+            color: #8eb9ff;
+            font-family: monospace;
+            letter-spacing: 1px;
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .loading {
+            color: #0ff;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0% { opacity: 0.4; }
+            100% { opacity: 1; }
+        }
+
+        @keyframes pulseRed {
+            0% { opacity: 0.7; box-shadow: 0 0 2px #ff3366; }
+            100% { opacity: 1; box-shadow: 0 0 12px #ff3366; }
+        }
+
+        footer {
+            text-align: center;
+            font-size: 0.65rem;
+            margin-top: 20px;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <div class="player-card">
+        <div class="mini-screen">
+            <div class="station-info">
+                <span class="station-name" id="stationDisplayName">Rádio Três Rios FM</span>
+                <span class="live-badge">🔴 AO VIVO</span>
+            </div>
+            <canvas id="audioVisualizer" class="visualizer-canvas" width="400" height="100" style="width:100%; height:100px;"></canvas>
+        </div>
+
+        <!-- SELETOR COM STREAM CORRIGIDA DA RÁDIO TRÊS RIOS + OUTRAS OPCIONAIS -->
+        <select id="stations" class="station-selector">
+            <option value="https://stream01.ouveai.com.br:1040/stream" selected>📻 Rádio Três Rios FM (Ao Vivo)</option>
+            <option value="https://ice4.somafm.com/groovesalad-128-mp3">🎧 Groove Salad (chill / downtempo)</option>
+            <option value="https://ice4.somafm.com/secretagent-128-mp3">🕵️ Secret Agent (lounge / spy)</option>
+            <option value="https://stream-uk1.radioparadise.com/mp3-128">📻 Radio Paradise (eclectic rock)</option>
+        </select>
+
+        <div class="controls">
+            <button class="ctrl-btn play" id="playBtn">▶</button>
+            <button class="ctrl-btn pause" id="pauseBtn">⏸</button>
+        </div>
+
+        <div class="volume-area">
+            <span class="volume-icon">🔊</span>
+            <input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="0.8">
+        </div>
+
+        <div class="status-text">
+            <span id="streamStatus">🎧 Conectando à Rádio Três Rios FM...</span>
+            <span id="visualizerStatus">🎛️ Equalizador ativo</span>
+        </div>
+        <footer>🎵 Rádio Três Rios FM | Efeitos visuais em tempo real | Player digital</footer>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // ---------- ELEMENTOS DA PÁGINA ----------
+        const audioElement = new Audio();
+        audioElement.preload = 'metadata';
+        audioElement.crossOrigin = 'anonymous';
+
+        const stationsSelect = document.getElementById('stations');
+        const playBtn = document.getElementById('playBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const volumeSlider = document.getElementById('volumeSlider');
+        const stationDisplay = document.getElementById('stationDisplayName');
+        const streamStatusSpan = document.getElementById('streamStatus');
+
+        // ---------- WEB AUDIO API PARA VISUALIZADOR ----------
+        let audioCtx = null;
+        let sourceNode = null;
+        let analyserNode = null;
+        let gainNode = null;
+        let animationId = null;
+        let isPlayingFlag = false;
+        let currentSrc = '';
+
+        // Canvas do visualizador
+        const canvas = document.getElementById('audioVisualizer');
+        const ctx = canvas.getContext('2d');
+        let canvasWidth = canvas.clientWidth;
+        let canvasHeight = canvas.clientHeight;
+
+        // Ajusta tamanho do canvas responsivo
+        function resizeCanvas() {
+            const rect = canvas.parentElement?.getBoundingClientRect();
+            if (rect) {
+                canvas.width = rect.width - 20;
+                canvas.height = 100;
+                canvasWidth = canvas.width;
+                canvasHeight = canvas.height;
+            } else {
+                canvas.width = 400;
+                canvas.height = 100;
+                canvasWidth = 400;
+                canvasHeight = 100;
+            }
+        }
+        window.addEventListener('resize', () => setTimeout(resizeCanvas, 100));
+        resizeCanvas();
+
+        // Atualiza o nome da estação no display
+        function updateStationDisplay() {
+            const selectedOption = stationsSelect.options[stationsSelect.selectedIndex];
+            let stationText = selectedOption.text.replace(/^[🎧🕵️🌌📻]+\s*/, '');
+            stationDisplay.innerText = stationText.substring(0, 28);
+        }
+
+        // ---------- CONFIGURAÇÃO DO WEB AUDIO ----------
+        async function setupWebAudio() {
+            if (!audioCtx) {
+                try {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    analyserNode = audioCtx.createAnalyser();
+                    analyserNode.fftSize = 256;
+                    gainNode = audioCtx.createGain();
+                    gainNode.gain.value = parseFloat(volumeSlider.value);
+                } catch (e) {
+                    console.warn("Web Audio não suportado", e);
+                    streamStatusSpan.innerText = "⚠️ Sem suporte a visualizador";
+                    return false;
+                }
+            }
+            if (audioCtx.state === 'closed') {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                analyserNode = audioCtx.createAnalyser();
+                analyserNode.fftSize = 256;
+                gainNode = audioCtx.createGain();
+                gainNode.gain.value = parseFloat(volumeSlider.value);
+            }
+            return true;
+        }
+
+        // Conecta o elemento de áudio ao Web Audio
+        async function connectAudioToContext() {
+            if (!audioCtx || !analyserNode || !gainNode) return false;
+            try {
+                if (sourceNode) {
+                    try { sourceNode.disconnect(); } catch(e) {}
+                    sourceNode = null;
+                }
+                sourceNode = audioCtx.createMediaElementSource(audioElement);
+                sourceNode.connect(analyserNode);
+                analyserNode.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                return true;
+            } catch (error) {
+                console.error("Erro ao conectar Web Audio:", error);
+                streamStatusSpan.innerText = "⚠️ Equalizador indisponível (CORS)";
+                return false;
+            }
+        }
+
+        async function resumeAudioContext() {
+            if (audioCtx && audioCtx.state === 'suspended') {
+                await audioCtx.resume();
+            }
+        }
+
+        // ---------- CONTROLE PRINCIPAL (PLAY) ----------
+        async function playRadio() {
+            try {
+                const selectedUrl = stationsSelect.value;
+                const needNewSrc = (currentSrc !== selectedUrl);
+
+                updateStationDisplay();
+
+                if (needNewSrc) {
+                    const wasPlaying = isPlayingFlag;
+                    if (wasPlaying) audioElement.pause();
+                    currentSrc = selectedUrl;
+                    audioElement.src = currentSrc;
+                    audioElement.load();
+                    streamStatusSpan.innerHTML = "🔄 Carregando stream...";
+                }
+
+                await setupWebAudio();
+                if (audioCtx && (needNewSrc || !sourceNode)) {
+                    await connectAudioToContext();
+                }
+
+                await resumeAudioContext();
+                await audioElement.play();
+                isPlayingFlag = true;
+                streamStatusSpan.innerHTML = "🎶 Tocando agora | Equalizador ativo";
+
+                if (!animationId) startVisualizer();
+            } catch (error) {
+                console.error("Erro ao tocar:", error);
+                streamStatusSpan.innerHTML = "❌ Stream offline ou link inválido. Verifique a URL da rádio ou tente outra estação.";
+                isPlayingFlag = false;
+            }
+        }
+
+        function pauseRadio() {
+            if (audioElement) {
+                audioElement.pause();
+                isPlayingFlag = false;
+                streamStatusSpan.innerHTML = "⏸ Pausado | Visualizador inativo";
+                if (animationId) {
+                    cancelAnimationFrame(animationId);
+                    animationId = null;
+                    drawStaticVisualizer();
+                }
+            }
+        }
+
+        // ---------- VISUALIZADOR DE ÁUDIO (EQUALIZADOR) ----------
+        function drawStaticVisualizer() {
+            if (!ctx) return;
+            const width = canvas.width;
+            const height = canvas.height;
+            ctx.clearRect(0, 0, width, height);
+            ctx.fillStyle = "#010a1a";
+            ctx.fillRect(0, 0, width, height);
+            ctx.fillStyle = "#0ff2";
+            for (let i = 0; i < 40; i++) {
+                ctx.fillRect(i * 12, height - 12, 6, 8);
+            }
+        }
+
+        function startVisualizer() {
+            if (animationId) cancelAnimationFrame(animationId);
+            if (!analyserNode) {
+                animateFallback();
+                return;
+            }
+            const bufferLength = analyserNode.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+
+            function draw() {
+                if (!isPlayingFlag && audioElement.paused) {
+                    if (animationId) cancelAnimationFrame(animationId);
+                    animationId = null;
+                    drawStaticVisualizer();
+                    return;
+                }
+                if (!analyserNode || !ctx) {
+                    if (animationId) cancelAnimationFrame(animationId);
+                    return;
+                }
+                animationId = requestAnimationFrame(draw);
+                analyserNode.getByteFrequencyData(dataArray);
+
+                const width = canvas.width;
+                const height = canvas.height;
+                ctx.clearRect(0, 0, width, height);
+                const grad = ctx.createLinearGradient(0, 0, width, 0);
+                grad.addColorStop(0, '#021a2f');
+                grad.addColorStop(1, '#00263b');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, width, height);
+
+                const barCount = Math.min(48, bufferLength);
+                const step = Math.floor(bufferLength / barCount);
+                const barWidth = width / barCount - 2;
+                for (let i = 0; i < barCount; i++) {
+                    const idx = i * step;
+                    const value = dataArray[idx] || 0;
+                    let percent = value / 255;
+                    let barHeight = percent * (height - 12);
+                    if (barHeight < 2) barHeight = 2;
+                    const x = i * (barWidth + 2);
+                    const y = height - barHeight - 4;
+                    const hue = (i * 5 + value * 0.8) % 360;
+                    ctx.fillStyle = `hsl(${hue}, 80%, 55%)`;
+                    ctx.shadowBlur = 6;
+                    ctx.shadowColor = `hsl(${hue}, 100%, 60%)`;
+                    ctx.fillRect(x + 1, y, barWidth, barHeight);
+                    ctx.fillStyle = `rgba(255, 255, 255, 0.4)`;
+                    ctx.fillRect(x + 1, y, barWidth, 2);
+                }
+                ctx.shadowBlur = 0;
+
+                const time = Date.now() / 220;
+                ctx.beginPath();
+                for (let i = 0; i <= width; i += 12) {
+                    const yOff = Math.sin(i * 0.02 + time) * 5 + Math.cos(i * 0.01 + time * 1.3) * 3;
+                    ctx.moveTo(i, height - 12 + yOff);
+                    ctx.lineTo(i + 6, height - 8 + Math.sin(i * 0.03 + time) * 4);
+                }
+                ctx.strokeStyle = "#0ff5";
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+                ctx.font = "bold 8px monospace";
+                ctx.fillStyle = "#0ffa";
+                ctx.fillText("⚡ VISUALIZER", width - 75, 15);
+            }
+            draw();
+        }
+
+        function animateFallback() {
+            let phase = 0;
+            function fallbackDraw() {
+                if (!isPlayingFlag && audioElement.paused) {
+                    drawStaticVisualizer();
+                    if (animationId) cancelAnimationFrame(animationId);
+                    animationId = null;
+                    return;
+                }
+                animationId = requestAnimationFrame(fallbackDraw);
+                const width = canvas.width;
+                const height = canvas.height;
+                ctx.clearRect(0, 0, width, height);
+                ctx.fillStyle = "#021a2f";
+                ctx.fillRect(0, 0, width, height);
+                phase += 0.1;
+                const barCount = 32;
+                const barWidth = width / barCount - 3;
+                for (let i = 0; i < barCount; i++) {
+                    const val = (Math.sin(phase + i * 0.5) * 0.7 + 0.5) * 180 + 40;
+                    const barHeight = (val / 255) * (height - 20);
+                    const x = i * (barWidth + 3);
+                    const y = height - barHeight - 5;
+                    ctx.fillStyle = `hsl(${i * 12 + phase * 20}, 80%, 60%)`;
+                    ctx.fillRect(x + 1, y, barWidth, barHeight);
+                }
+                ctx.fillStyle = "#0ff";
+                ctx.font = "8px monospace";
+                ctx.fillText("✨ MODO VISUALIZADOR DINÂMICO ✨", 15, 20);
+            }
+            fallbackDraw();
+        }
+
+        // ---------- VOLUME ----------
+        function setVolume(value) {
+            const vol = parseFloat(value);
+            if (gainNode) gainNode.gain.value = vol;
+            else audioElement.volume = vol;
+        }
+
+        volumeSlider.addEventListener('input', (e) => setVolume(e.target.value));
+
+        // ---------- TROCA DE ESTAÇÃO ----------
+        stationsSelect.addEventListener('change', async () => {
+            updateStationDisplay();
+            if (isPlayingFlag || !audioElement.paused) {
+                await playRadio();
+            } else {
+                const newUrl = stationsSelect.value;
+                if (currentSrc !== newUrl) {
+                    currentSrc = newUrl;
+                    audioElement.src = newUrl;
+                    audioElement.load();
+                    streamStatusSpan.innerHTML = "⏹️ Estação pronta (Pausado)";
+                }
+            }
+        });
+
+        // ---------- EVENTOS DO AUDIO ----------
+        audioElement.addEventListener('playing', () => {
+            isPlayingFlag = true;
+            streamStatusSpan.innerHTML = "🎶 Stream ao vivo | Visualizador ativo";
+            if (!animationId) startVisualizer();
+        });
+        audioElement.addEventListener('pause', () => {
+            isPlayingFlag = false;
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+                drawStaticVisualizer();
+            }
+        });
+        audioElement.addEventListener('waiting', () => streamStatusSpan.innerHTML = "⏳ Bufferizando...");
+        audioElement.addEventListener('error', (e) => {
+            console.error(e);
+            streamStatusSpan.innerHTML = "🚫 Stream offline ou link inválido. Escolha outra estação.";
+            isPlayingFlag = false;
+            if (animationId) cancelAnimationFrame(animationId);
+            animationId = null;
+            drawStaticVisualizer();
+        });
+
+        // ---------- BOTÕES ----------
+        playBtn.addEventListener('click', playRadio);
+        pauseBtn.addEventListener('click', pauseRadio);
+
+        // ---------- INICIALIZAÇÃO: CONFIGURA A RÁDIO TRÊS RIOS COMO PADRÃO ----------
+        function init() {
+            // Define a stream padrão = Rádio Três Rios FM (URL correta)
+            const defaultStation = "https://stream01.ouveai.com.br:1040/stream";
+            currentSrc = defaultStation;
+            audioElement.src = defaultStation;
+            audioElement.load();
+            updateStationDisplay();
+            setVolume(volumeSlider.value);
+            drawStaticVisualizer();
+            setupWebAudio().catch(() => {});
+            streamStatusSpan.innerHTML = "🎧 Rádio Três Rios FM pronta. Clique em ▶ para tocar.";
+        }
+        init();
+    })();
+</script>
+</body>
+</html>
